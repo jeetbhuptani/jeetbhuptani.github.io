@@ -4,6 +4,8 @@ import { v2 as cloudinary } from "cloudinary";
 import { z } from "zod";
 
 import { AdminAuthError, requireAdmin } from "@/lib/supabase/auth";
+import { isSafeHref } from "@/lib/safe-url";
+import { isSameOrigin } from "@/lib/same-origin";
 import { CONTENT_TAG, getServiceClient } from "@/lib/supabase/server";
 
 /**
@@ -20,6 +22,10 @@ import { CONTENT_TAG, getServiceClient } from "@/lib/supabase/server";
  */
 
 export const dynamic = "force-dynamic";
+
+/** A link that is safe to render as an href or src. */
+const url = (max: number) =>
+  z.string().max(max).refine(isSafeHref, "must be a relative, http(s), mailto or tel link");
 
 const workSchema = z.object({
   id: z.string().uuid().optional(),
@@ -40,7 +46,7 @@ const lifeSchema = z.object({
   title: z.string().min(1).max(200),
   category: z.string().min(1).max(60),
   note: z.string().max(1000).nullable().optional(),
-  media_id: z.string().max(300).nullable().optional(),
+  media_id: z.string().max(300).regex(/^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/, "not a media id").nullable().optional(),
   media_type: z.enum(["image", "video"]).nullable().optional(),
   date_label: z.string().max(60).nullable().optional(),
   sort_order: z.number().int().default(100),
@@ -68,7 +74,7 @@ const bookSchema = z.object({
 
 const linkSchema = z.object({
   label: z.string().min(1).max(60),
-  href: z.string().min(1).max(500),
+  href: url(500).min(1),
   icon: z.string().max(80).optional(),
 });
 
@@ -76,15 +82,14 @@ const profileSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().min(1).max(120),
   initials: z.string().max(8).default(""),
-  url: z.string().max(200).default(""),
+  url: url(200).default(""),
   location: z.string().max(120).default(""),
-  location_link: z.string().max(500).nullable().optional(),
+  location_link: url(500).nullable().optional(),
   birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   description: z.string().max(1000).default(""),
   summary: z.string().max(4000).default(""),
-  avatar_url: z.string().max(500).nullable().optional(),
+  avatar_url: url(500).nullable().optional(),
   email: z.string().max(200).default(""),
-  tel: z.string().max(40).nullable().optional(),
   // The unique index on this column is what keeps profile a singleton.
   singleton: z.literal(true).default(true),
 });
@@ -92,7 +97,7 @@ const profileSchema = z.object({
 const socialSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().min(1).max(60),
-  url: z.string().min(1).max(500),
+  url: url(500).min(1),
   icon: z.string().max(80).default("globe"),
   navbar: z.boolean().default(true),
   sort_order: z.number().int().default(100),
@@ -100,7 +105,7 @@ const socialSchema = z.object({
 
 const navSchema = z.object({
   id: z.string().uuid().optional(),
-  href: z.string().min(1).max(200),
+  href: url(200).min(1),
   label: z.string().min(1).max(60),
   icon: z.string().max(80).default("globe"),
   sort_order: z.number().int().default(100),
@@ -111,8 +116,8 @@ const timelineSchema = z.object({
   kind: z.enum(["work", "volunteer", "education"]),
   org: z.string().min(1).max(200),
   role: z.string().max(200).default(""),
-  href: z.string().max(500).nullable().optional(),
-  logo_url: z.string().max(500).nullable().optional(),
+  href: url(500).nullable().optional(),
+  logo_url: url(500).nullable().optional(),
   location: z.string().max(120).nullable().optional(),
   period_start: z.string().max(40).default(""),
   period_end: z.string().max(40).nullable().optional(),
@@ -126,14 +131,14 @@ const projectSchema = z.object({
   id: z.string().uuid().optional(),
   kind: z.enum(["project", "showcase"]).default("project"),
   title: z.string().min(1).max(200),
-  href: z.string().max(500).nullable().optional(),
+  href: url(500).nullable().optional(),
   dates: z.string().max(80).default(""),
   active: z.boolean().default(true),
   description: z.string().max(3000).default(""),
   technologies: z.array(z.string().max(60)).max(40).default([]),
   links: z.array(linkSchema).max(10).default([]),
-  image: z.string().max(500).nullable().optional(),
-  video: z.string().max(500).nullable().optional(),
+  image: url(500).nullable().optional(),
+  video: url(500).nullable().optional(),
   motif: z.string().max(60).nullable().optional(),
   sort_order: z.number().int().default(100),
   published: z.boolean().default(true),
@@ -145,7 +150,7 @@ const hackathonSchema = z.object({
   dates: z.string().max(80).default(""),
   location: z.string().max(120).default(""),
   description: z.string().max(3000).default(""),
-  image: z.string().max(500).nullable().optional(),
+  image: url(500).nullable().optional(),
   links: z.array(linkSchema).max(10).default([]),
   sort_order: z.number().int().default(100),
   published: z.boolean().default(true),
@@ -157,7 +162,7 @@ const certificateSchema = z.object({
   issuer: z.string().max(120).default(""),
   date_label: z.string().max(60).default(""),
   description: z.string().max(2000).nullable().optional(),
-  image: z.string().max(500).nullable().optional(),
+  image: url(500).nullable().optional(),
   credential_id: z.string().max(200).nullable().optional(),
   links: z.array(linkSchema).max(10).default([]),
   sort_order: z.number().int().default(100),
@@ -171,7 +176,7 @@ const postSchema = z.object({
   title: z.string().min(1).max(300),
   summary: z.string().max(1000).default(""),
   body: z.string().max(200000).default(""),
-  image: z.string().max(500).nullable().optional(),
+  image: url(500).nullable().optional(),
   published_at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected yyyy-MM-dd"),
   published: z.boolean().default(true),
 });
@@ -200,7 +205,8 @@ const TABLES = {
 type TableName = keyof typeof TABLES;
 
 function isTable(name: string): name is TableName {
-  return name in TABLES;
+  // hasOwn, not `in`: "constructor" is `in` every object.
+  return Object.hasOwn(TABLES, name);
 }
 
 function authFailure(err: unknown) {
@@ -282,7 +288,8 @@ async function cleanUpMedia(
   }
 }
 
-export async function POST(req: NextRequest, { params }: { params: { table: string } }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ table: string }> }) {
+  if (!isSameOrigin(req)) return NextResponse.json({ error: "cross-origin" }, { status: 403 });
   try {
     await requireAdmin();
   } catch (err) {
@@ -291,10 +298,11 @@ export async function POST(req: NextRequest, { params }: { params: { table: stri
     throw err;
   }
 
-  if (!isTable(params.table)) {
+  const { table } = await params;
+  if (!isTable(table)) {
     return NextResponse.json({ error: "unknown table" }, { status: 404 });
   }
-  const config = TABLES[params.table];
+  const config = TABLES[table];
 
   const body = await req.json().catch(() => null);
   const parsed = config.schema.safeParse(body);
@@ -314,7 +322,7 @@ export async function POST(req: NextRequest, { params }: { params: { table: stri
   // too and PostgREST's generated overloads cannot resolve it. The row has
   // already been validated against this table's schema, so the cast is safe.
   const { error, data } = await supabase
-    .from(params.table)
+    .from(table)
     .upsert(parsed.data as Record<string, unknown>, { onConflict: config.pk })
     .select()
     .single();
@@ -324,7 +332,8 @@ export async function POST(req: NextRequest, { params }: { params: { table: stri
   // Both are needed: revalidateTag drops the cached Supabase *fetch*, and
   // revalidatePath drops the rendered *route*. Without the tag the page would
   // re-render against a stale cached query and show the pre-edit content.
-  revalidateTag(CONTENT_TAG);
+  // `expire: 0` rather than "max", which would serve the old copy once more.
+  revalidateTag(CONTENT_TAG, { expire: 0 });
   config.paths.forEach((p) => revalidatePath(p));
   if ("dynamicPath" in config && data) {
     revalidatePath((config.dynamicPath as (r: any) => string)(data));
@@ -332,7 +341,8 @@ export async function POST(req: NextRequest, { params }: { params: { table: stri
   return NextResponse.json({ ok: true, row: data });
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { table: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ table: string }> }) {
+  if (!isSameOrigin(req)) return NextResponse.json({ error: "cross-origin" }, { status: 403 });
   try {
     await requireAdmin();
   } catch (err) {
@@ -341,10 +351,11 @@ export async function DELETE(req: NextRequest, { params }: { params: { table: st
     throw err;
   }
 
-  if (!isTable(params.table)) {
+  const { table } = await params;
+  if (!isTable(table)) {
     return NextResponse.json({ error: "unknown table" }, { status: 404 });
   }
-  const config = TABLES[params.table];
+  const config = TABLES[table];
 
   const id = req.nextUrl.searchParams.get("id");
   if (!id) return NextResponse.json({ error: "missing id" }, { status: 400 });
@@ -356,16 +367,16 @@ export async function DELETE(req: NextRequest, { params }: { params: { table: st
 
   // Read before deleting: once the row is gone there is no way to learn which
   // Cloudinary asset it owned.
-  const { data: existing } = MEDIA_TABLES[params.table]
-    ? await supabase.from(params.table).select("*").eq(config.pk, id).maybeSingle()
+  const { data: existing } = MEDIA_TABLES[table]
+    ? await supabase.from(table).select("*").eq(config.pk, id).maybeSingle()
     : { data: null };
 
-  const { error } = await supabase.from(params.table).delete().eq(config.pk, id);
+  const { error } = await supabase.from(table).delete().eq(config.pk, id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  const media = await cleanUpMedia(supabase, params.table, existing);
+  const media = await cleanUpMedia(supabase, table, existing);
 
-  revalidateTag(CONTENT_TAG);
+  revalidateTag(CONTENT_TAG, { expire: 0 });
   config.paths.forEach((p) => revalidatePath(p));
   return NextResponse.json({ ok: true, media });
 }

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { v2 as cloudinary } from "cloudinary";
 
+import { isSameOrigin } from "@/lib/same-origin";
 import { AdminAuthError, requireAdmin } from "@/lib/supabase/auth";
 
 /**
@@ -27,6 +28,7 @@ const PUBLIC_ID_RE = /^[a-f0-9]{16,64}$/;
 const FOLDER = "portfolio/life";
 
 export async function POST(req: NextRequest) {
+  if (!isSameOrigin(req)) return NextResponse.json({ error: "cross-origin" }, { status: 403 });
   try {
     await requireAdmin();
   } catch (err) {

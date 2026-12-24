@@ -1,3 +1,4 @@
+import { createElement, type JSX } from "react";
 import {
   BriefcaseIcon,
   HeartIcon,
@@ -77,6 +78,5 @@ export function ContentIcon({
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={name} alt="" aria-hidden className={className} />;
   }
-  const Icon = iconByName(name);
-  return <Icon className={className} />;
+  return createElement(iconByName(name), { className });
 }

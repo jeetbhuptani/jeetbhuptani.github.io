@@ -23,7 +23,7 @@ export type AdminState =
   | { status: "ok"; email: string; userId: string };
 
 export async function getAdminState(): Promise<AdminState> {
-  const supabase = getServerClient();
+  const supabase = await getServerClient();
   if (!supabase) return { status: "anonymous" };
 
   // getUser() revalidates the JWT against Supabase; getSession() trusts the
@@ -33,7 +33,9 @@ export async function getAdminState(): Promise<AdminState> {
   } = await supabase.auth.getUser();
   if (!user?.email) return { status: "anonymous" };
 
-  if (ADMIN_EMAIL && user.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+  // Fails closed: with ADMIN_EMAIL unset nobody is the admin. Treating "unset" as
+  // "anyone" would hand write access to whoever signs up and enrols a factor.
+  if (!ADMIN_EMAIL || user.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
     return { status: "forbidden", email: user.email };
   }
 

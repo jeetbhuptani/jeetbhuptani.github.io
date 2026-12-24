@@ -50,9 +50,9 @@ const freshFetch: typeof fetch = (input, init) =>
   fetch(input, { ...init, cache: "no-store" });
 
 /** Cookie-bound client. Must be called inside a request scope. */
-export function getServerClient() {
+export async function getServerClient() {
   if (!isSupabaseConfigured()) return null;
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
 
   return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     // Auth state must never be served from a cache.
@@ -68,7 +68,7 @@ export function getServerClient() {
           );
         } catch {
           // Called from a Server Component, where cookies are read-only. The
-          // middleware refreshes the session instead, so this is safe to skip.
+          // proxy refreshes the session instead, so this is safe to skip.
         }
       },
     },
