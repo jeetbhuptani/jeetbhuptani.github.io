@@ -11,7 +11,7 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
  * to the login screen mid-session. Scoped to /admin by the matcher below so it
  * costs nothing on public pages.
  */
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // Read through config.ts so the new publishable-key name and the legacy
   // anon-key name are both honoured here, exactly as they are elsewhere.
   const url = SUPABASE_URL;

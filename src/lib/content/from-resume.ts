@@ -50,7 +50,6 @@ export const RESUME_PROFILE: Profile = {
   summary: DATA.summary,
   avatar_url: DATA.avatarUrl ?? null,
   email: DATA.contact.email,
-  tel: DATA.contact.tel ?? null,
 };
 
 export const RESUME_SOCIALS: SocialLink[] = Object.entries(DATA.contact.social).map(

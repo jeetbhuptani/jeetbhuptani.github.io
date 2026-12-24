@@ -27,7 +27,7 @@ const MAX_MS = (0.7 + 2.8) * DURATION_SCALE * 1000 + HOLD_MS + 1200;
 export function HelloIntro() {
   const reduce = useReducedMotion();
   const [show, setShow] = useState(false);
-  const holdRef = useRef<ReturnType<typeof setTimeout>>();
+  const holdRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Decide whether to show, exactly once.
   //
@@ -39,8 +39,13 @@ export function HelloIntro() {
   // the dismissal again. The overlay stayed up until a manual reload.
   useEffect(() => {
     if (sessionStorage.getItem(SESSION_KEY)) return;
-    sessionStorage.setItem(SESSION_KEY, "1");
-    setShow(true);
+    // The key is written in the callback, not before it: a cancelled frame
+    // (StrictMode's double mount) must not count as having shown the intro.
+    const frame = requestAnimationFrame(() => {
+      sessionStorage.setItem(SESSION_KEY, "1");
+      setShow(true);
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   // Dismiss. Re-runs harmlessly if `reduce` resolves mid-intro, because the

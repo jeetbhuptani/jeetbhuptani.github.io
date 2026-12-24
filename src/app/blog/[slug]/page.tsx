@@ -4,6 +4,7 @@ import { BlogIndexRail } from "@/components/blog-index-rail";
 import { TocRail } from "@/components/toc-rail";
 import { Reveal } from "@/components/motion/reveal";
 import { extractHeadings, readingTime } from "@/lib/blog-utils";
+import { jsonForScript } from "@/lib/safe-url";
 import { formatDate } from "@/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -17,9 +18,10 @@ export async function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata | undefined> {
-  const [post, profile] = await Promise.all([getPostBySlug(params.slug), getProfile()]);
+  const { slug } = await params;
+  const [post, profile] = await Promise.all([getPostBySlug(slug), getProfile()]);
   if (!post) return;
   const { title, publishedAt: publishedTime, summary: description, image } = post.metadata;
   // When the post supplies its own image, use it; otherwise the
@@ -46,9 +48,10 @@ export async function generateMetadata({
   };
 }
 
-export default async function Blog({ params }: { params: { slug: string } }) {
+export default async function Blog({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
   const [post, profile, allPosts] = await Promise.all([
-    getPostBySlug(params.slug),
+    getPostBySlug(slug),
     getProfile(),
     getPosts(),
   ]);
@@ -68,7 +71,7 @@ export default async function Blog({ params }: { params: { slug: string } }) {
         type="application/ld+json"
         suppressHydrationWarning
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: jsonForScript({
             "@context": "https://schema.org",
             "@type": "BlogPosting",
             headline: post.metadata.title,

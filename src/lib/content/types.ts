@@ -103,7 +103,6 @@ export type Profile = {
   summary: string;
   avatar_url: string | null;
   email: string;
-  tel: string | null;
 };
 
 export type SocialLink = {

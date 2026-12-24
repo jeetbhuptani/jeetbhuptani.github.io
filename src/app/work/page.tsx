@@ -128,9 +128,8 @@ export default async function WorkPage() {
             . This is what the work adds up to, grouped by the kind of problem rather
             than by quarter.
           </p>
-          {/* Business outcome first, engineering detail second. The old header
-              counted its own threads and tracks, which measures the page rather
-              than the work. */}
+          {/* Measured engineering results. The old header counted its own
+              threads and tracks, which measures the page rather than the work. */}
           <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-3">
             {SEED_IMPACT.map((stat) => (
               <div key={stat.label} className="flex flex-col gap-1 bg-card p-4">

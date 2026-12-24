@@ -8,6 +8,7 @@ import { HelloIntro } from "@/components/hello-intro";
 import { SectionIndex } from "@/components/section-index";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getNavItems, getProfile, getSocials } from "@/lib/content";
+import { jsonForScript } from "@/lib/safe-url";
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import { Instrument_Serif } from "next/font/google";
@@ -95,7 +96,7 @@ export default async function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
+            __html: jsonForScript({
               "@context": "https://schema.org",
               "@type": "Person",
               name: profile.name,

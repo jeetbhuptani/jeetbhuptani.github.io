@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "next-themes";
+import { useRouter } from "next/navigation";
 
 type Item = {
   id: string;
@@ -36,6 +37,7 @@ export function CommandMenu({
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const { setTheme, resolvedTheme } = useTheme();
+  const router = useRouter();
 
   const items = useMemo<Item[]>(() => {
     const nav: Item[] = [
@@ -45,17 +47,17 @@ export function CommandMenu({
       { id: "products", label: "Products", hint: "p", group: "Navigate", run: () => scrollToId("products") },
       // Bookshelf and Life are only a tab on the home page now; the full
       // versions are real routes, so jump there rather than to the teaser.
-      { id: "bookshelf", label: "Bookshelf", hint: "r", group: "Navigate", run: () => (window.location.href = "/bookshelf") },
-      { id: "life", label: "Life", hint: "l", group: "Navigate", run: () => (window.location.href = "/life") },
+      { id: "bookshelf", label: "Bookshelf", hint: "r", group: "Navigate", run: () => router.push("/bookshelf") },
+      { id: "life", label: "Life", hint: "l", group: "Navigate", run: () => router.push("/life") },
       { id: "hackathons", label: "Hackathons", hint: "k", group: "Navigate", run: () => scrollToId("hackathons") },
       { id: "contact", label: "Contact", hint: "c", group: "Navigate", run: () => scrollToId("contact") },
-      { id: "blog", label: "Blog", hint: "b", group: "Navigate", run: () => (window.location.href = "/blog") },
+      { id: "blog", label: "Blog", hint: "b", group: "Navigate", run: () => router.push("/blog") },
     ];
     const links: Item[] = socials.map((s) => ({
       id: `link-${s.label}`,
       label: s.label,
       group: "Links" as const,
-      run: () => window.open(s.href, "_blank"),
+      run: () => window.open(s.href, "_blank", "noopener"),
     }));
     const actions: Item[] = [
       {
@@ -69,7 +71,7 @@ export function CommandMenu({
     return [...nav, ...links, ...actions];
     // `socials` belongs here: the memo closes over it, so omitting it would
     // pin the Links group to whatever the first render happened to receive.
-  }, [resolvedTheme, setTheme, socials]);
+  }, [resolvedTheme, router, setTheme, socials]);
 
   const hotkeys = useMemo(() => {
     const map: Record<string, Item> = {};

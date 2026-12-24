@@ -5,6 +5,7 @@ import { SEED_IMPACT, SEED_WORK, TRACK_ORDER } from "@/lib/content/seed";
 import {
   RESUME_HACKATHONS,
   RESUME_NAV,
+  RESUME_PROFILE,
   RESUME_PROJECTS,
   RESUME_SOCIALS,
   RESUME_TIMELINE,
@@ -65,7 +66,7 @@ describe("work seed content", () => {
     }
   });
 
-  it("leads with the two highest-scale threads", () => {
+  it("leads with the dialer and voice threads", () => {
     const ordered = [...SEED_WORK].sort((a, b) => a.sort_order - b.sort_order);
     expect(ordered.slice(0, 2).map((e) => e.track)).toEqual(["Integrations", "AI"]);
   });
@@ -77,12 +78,29 @@ describe("work seed content", () => {
     }
   });
 
-  it("carries the headline business numbers", () => {
+  it("carries three headline numbers", () => {
     expect(SEED_IMPACT).toHaveLength(3);
     for (const stat of SEED_IMPACT) {
       expect(stat.value).toBeTruthy();
       expect(stat.label).toBeTruthy();
     }
+  });
+});
+
+describe("public content confidentiality", () => {
+  // Employer business figures and personal contact details have been published
+  // here before. This catches the shapes they took; it is not a full review.
+  const text = JSON.stringify([SEED_WORK, SEED_IMPACT, RESUME_TIMELINE, RESUME_PROJECTS]);
+
+  it.each([
+    ["money", /₹|\bcrore\b|\bCr\b/],
+    ["call or lead volumes", /\d[\d,]*K?\+?\s*(AI )?(calls|leads|borrowers)/i],
+    ["ticket ids", /\b[A-Z]{2,}-\d{2,}\b/],
+    ["incidents", /incident|outage/i],
+  ])("contains no %s", (_label, pattern) => expect(text).not.toMatch(pattern));
+
+  it("does not publish a phone number", () => {
+    expect(JSON.stringify([RESUME_PROFILE, RESUME_SOCIALS])).not.toMatch(/\+?\d{10,}/);
   });
 });
 

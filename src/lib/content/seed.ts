@@ -6,27 +6,28 @@
  * ever paused or unreachable. Once /admin is live, Supabase becomes the source
  * of truth and these rows are only a safety net.
  *
- * The work entries are distilled from the Obsidian daily notes (Jun–Aug 2026)
- * and deliberately sanitised: no client or vendor names, no ticket ids, no
- * internal service or host names. Capability and scale only.
+ * The work entries are distilled from daily notes (Jun–Dec 2026) and
+ * deliberately sanitised: no client or vendor names, no ticket ids, no internal
+ * service names, no incidents, nothing unreleased, and no business volumes or
+ * results. Those figures belong to the employer; engineering measurements stay.
  */
 import type { BookOverride, LifeEntry, Skill, WorkEntry } from "./types";
 
 export const SEED_WORK: WorkEntry[] = [
   {
     id: "seed-dialer",
-    title: "Predictive dialer, end to end",
+    title: "Auto Dialing System",
     track: "Integrations",
     period_start: "2026-06",
     period_end: null,
-    summary: "Owned the human-calling dialer integration across its whole surface.",
+    summary: "Owned the human-calling dialer integration, from campaign setup to the agent's screen.",
     highlights: [
       "Campaigns, bulk lead import, agent provisioning, the calling screen, post-call reconciliation.",
-      "Promoted borrowers to an immediate callback on an intent signal, cutting wasted dials.",
-      "Root-caused a duplicate-dialing incident and a disposition submit that closed the call frame mid-write.",
+      "Automatic and predictive pacing chosen per campaign, and split tests that still run as one campaign.",
+      "Shared queues ordered so a customer reaches the agent who already knows them first.",
     ],
-    metrics: ["~3,000 → 30,000 calls/day", "10× outbound capacity"],
-    tech: ["Java", "Spring Boot", "Feign", "REST", "Webhooks", "Telephony"],
+    metrics: [],
+    tech: ["Spring Boot", "Call-Events", "Webhooks"],
     sort_order: 10,
     published: true,
   },
@@ -39,28 +40,28 @@ export const SEED_WORK: WorkEntry[] = [
     summary: "Shipped across the speech → LLM → speech path the AI callers run on.",
     highlights: [
       "Call orchestration and retries, recording, transcription, disposition mapping.",
-      "Dynamic prompt variables — each call carries the borrower's real numbers, spoken as words.",
-      "Per-tenant dashboards, plus hangup cause and answering-machine detection instead of one flat “not connected”.",
+      "Amounts spoken naturally in 19 Indian languages, after finding a number library that silently fell back to English.",
+      "Replaced word tables with compact ICU spell-out rules, short enough for a native speaker to review.",
     ],
-    metrics: ["600K+ AI calls/day"],
-    tech: ["Voice AI", "LLMs", "Real-time speech", "Telephony", "Java", "Spring Boot"],
+    metrics: ["19 Indian languages", "46 rules in place of 419 table entries (Telugu)"],
+    tech: ["Voice AI", "LLMs", "Real-time speech", "ICU4J", "Java", "Spring Boot"],
     sort_order: 20,
     published: true,
   },
   {
     id: "seed-numbers",
-    title: "Phone-number rotation and deliverability",
+    title: "Caller-number lifecycle",
     track: "Integrations",
     period_start: "2026-07",
     period_end: null,
-    summary: "Automated the lifecycle that keeps a shared number pool dialable.",
+    summary: "Automated the lifecycle that keeps outbound caller numbers healthy.",
     highlights: [
-      "Spam scoring, provider sync, replacement purchasing, nightly churn.",
-      "Lock-free coordination so three clients on separate databases never burn the same number.",
-      "Fenced off regulated number series after one was destroyed at the provider.",
+      "Health checks, provider sync, replacement and scheduled rotation.",
+      "A number the provider rejects is dropped and the call retried on another one.",
+      "Tested against a real provider account, which showed that a success reply can still carry a partial failure.",
     ],
-    metrics: ["~400-number shared pool", "3 clients, 0 cross-client collisions"],
-    tech: ["Java", "Spring Boot", "Schedulers", "Telephony", "Multi-tenancy"],
+    metrics: [],
+    tech: ["Java", "Spring Boot", "Schedulers", "Redis", "Telephony"],
     sort_order: 30,
     published: true,
   },
@@ -69,33 +70,50 @@ export const SEED_WORK: WorkEntry[] = [
     title: "Per-client configuration without a deploy",
     track: "Backend",
     period_start: "2026-05",
-    period_end: "2026-08",
-    summary: "Moved per-client behaviour out of releases and into a database row.",
+    period_end: null,
+    summary: "Moved per-client behaviour out of releases and into validated runtime settings.",
     highlights: [
-      "~40 existing call sites routed through a single configuration seam.",
-      "Tuning a client ships in minutes instead of waiting on a deploy window.",
-      "Onboarding a client stopped meaning another hardcoded branch.",
+      "Existing call sites routed through a single configuration seam.",
+      "An allow-listed catalog gives each setting a type, a range and a format, checked before it is saved.",
+      "Built the catalog from what the code actually reads: a setting nothing reads is not a setting.",
     ],
-    metrics: ["~40 call sites on one seam", "0 redeploys for config changes"],
-    tech: ["Java", "Spring Boot", "PostgreSQL", "Multi-tenancy"],
+    metrics: [],
+    tech: ["Java", "Spring Boot", "PostgreSQL", "Liquibase", "Multi-tenancy"],
     sort_order: 40,
     published: true,
   },
   {
-    id: "seed-backend",
-    title: "Multi-tenant data model and query cost",
+    id: "seed-query-cost",
+    title: "Query cost, measured rather than guessed",
     track: "Backend",
-    period_start: "2026-01",
-    period_end: "2026-08",
-    summary: "Schema, partitioning and query cost on the shared collections platform.",
+    period_start: "2026-09",
+    period_end: null,
+    summary: "Made search, paging and dashboards cheaper by benchmarking each change before keeping it.",
     highlights: [
-      "Redesigned a partition key before it reached production: ~6,000 partitions of ~22 rows → ~24 of ~5,500.",
-      "Kept a 1,423-test backend suite green through the refactor.",
-      "Tightened transaction boundaries and query shapes — on a shared instance, planning costs more than round-trips.",
+      "Trigram and composite indexes for search and deep paging in PostgreSQL.",
+      "Dashboard queries rewritten to prune partitions, and kept only when results matched and cost fell.",
+      "Turned an index down when it would have cost more than it saved.",
     ],
-    metrics: ["~6,000 → ~24 partitions", "1,423-test suite kept green"],
-    tech: ["Java", "Spring Boot", "JPA", "PostgreSQL", "RDS", "Multi-tenancy"],
+    metrics: ["102 ms → 2 ms phone search, on a 1M-row benchmark"],
+    tech: ["PostgreSQL", "ClickHouse", "SQL", "Liquibase", "Python"],
     sort_order: 50,
+    published: true,
+  },
+  {
+    id: "seed-frontend",
+    title: "Replacing a legacy frontend in place",
+    track: "Frontend",
+    period_start: "2026-10",
+    period_end: "2026-12",
+    summary: "Moved an operations console to a new React app page by page, with no big-bang switch.",
+    highlights: [
+      "The old app held the live call connection, so it stayed mounted in one persistent frame while pages moved out around it.",
+      "Split a 194-file branch into stacked merge requests, each one green on its own.",
+      "Browser end-to-end tests caught integration bugs that hundreds of unit tests had missed.",
+    ],
+    metrics: ["194-file branch split into stacked reviews"],
+    tech: ["React", "TypeScript", "Vite", "Playwright", "Vitest", "Spring Boot"],
+    sort_order: 55,
     published: true,
   },
   {
@@ -104,13 +122,13 @@ export const SEED_WORK: WorkEntry[] = [
     track: "Data & Observability",
     period_start: "2026-07",
     period_end: null,
-    summary: "The live view the collections team runs its day on.",
+    summary: "Dashboards the team runs its day on, and alerts people can trust.",
     highlights: [
-      "93 panels across 13 rows, generated from code after UI edits kept being clobbered on re-export.",
-      "Dropped every join-backed query, so panel cost stays flat as event volume grows.",
-      "Tenant filtering through all 29 query targets, and the dashboard's blind spots written down in it.",
+      "Redesigned alert rules one at a time, replaying each against history before it went live.",
+      "Runbooks and dashboard panels written alongside the rules, and versioned in git.",
+      "Compared each series with its own past instead of one fixed threshold for everything.",
     ],
-    metrics: ["93 panels / 13 rows", "29 tenant-filtered query targets"],
+    metrics: [],
     tech: ["ClickHouse", "Grafana", "SQL", "Prometheus", "Dashboards-as-code"],
     sort_order: 60,
     published: true,
@@ -121,14 +139,14 @@ export const SEED_WORK: WorkEntry[] = [
     track: "Backend",
     period_start: "2026-06",
     period_end: null,
-    summary: "Made the jobs behind allocation, prioritisation and retries behave the same way every run.",
+    summary: "Made background jobs safe to retry, and safe to run on more than one host.",
     highlights: [
-      "Hot-lead prioritisation made deterministic — newest record wins, no mutable column two jobs can race on.",
-      "Optional scheduling inputs made explicit, so “skip” stopped quietly meaning “now”.",
-      "Missing configuration now fails loudly at boot rather than half-working in production.",
+      "Long jobs hold a lease they renew as they run, so a second host cannot pick up the same work.",
+      "After an upstream rate limit, retries pause and then spread out at random instead of all returning in the same minute.",
+      "Prioritisation made deterministic: newest record wins, with no mutable column for two jobs to race on.",
     ],
     metrics: [],
-    tech: ["Java", "Spring Boot", "Concurrency", "Schedulers", "Sentry"],
+    tech: ["Java", "Spring Boot", "PostgreSQL", "Redis", "Concurrency", "Schedulers"],
     sort_order: 70,
     published: true,
   },
@@ -138,7 +156,7 @@ export const SEED_WORK: WorkEntry[] = [
     track: "Craft",
     period_start: "2026-08",
     period_end: "2026-09",
-    summary: "Turned two years of merge-request feedback into a pre-push checklist.",
+    summary: "Turned past merge-request feedback into a pre-push checklist.",
     highlights: [
       "123 reviewer comments across 154 MRs distilled into 64 cited rules.",
       "Every rule quotes the original comment, so it can be argued with rather than obeyed.",
@@ -167,13 +185,13 @@ export const SEED_SKILLS: Skill[] = [
   { id: "s14", name: "Multi-tenancy", category: "Backend", weight: 3, sort_order: 50 },
   { id: "s15", name: "Concurrency", category: "Backend", weight: 2, sort_order: 60 },
   { id: "s16", name: "Node / Express", category: "Backend", weight: 2, sort_order: 70 },
-  { id: "s17", name: ".NET", category: "Backend", weight: 1, sort_order: 80 },
   // Data
   { id: "s20", name: "PostgreSQL", category: "Data", weight: 3, sort_order: 10 },
   { id: "s21", name: "ClickHouse", category: "Data", weight: 3, sort_order: 20 },
   { id: "s22", name: "MongoDB", category: "Data", weight: 2, sort_order: 30 },
-  { id: "s23", name: "Redis", category: "Data", weight: 1, sort_order: 40 },
+  { id: "s23", name: "Redis", category: "Data", weight: 2, sort_order: 40 },
   { id: "s24", name: "Partitioning & query cost", category: "Data", weight: 3, sort_order: 50 },
+  { id: "s25", name: "Liquibase", category: "Data", weight: 2, sort_order: 60 },
   // Cloud & Infra
   { id: "s30", name: "AWS", category: "Cloud & Infra", weight: 2, sort_order: 10 },
   { id: "s31", name: "GCP", category: "Cloud & Infra", weight: 2, sort_order: 20 },
@@ -187,29 +205,33 @@ export const SEED_SKILLS: Skill[] = [
   { id: "s41", name: "Agentic systems", category: "AI", weight: 3, sort_order: 20 },
   { id: "s42", name: "Voice AI", category: "AI", weight: 2, sort_order: 30 },
   { id: "s43", name: "Claude Code", category: "AI", weight: 3, sort_order: 40 },
+  { id: "s44", name: "LLM evaluation", category: "AI", weight: 2, sort_order: 50 },
   // Frontend
   { id: "s50", name: "React", category: "Frontend", weight: 3, sort_order: 10 },
   { id: "s51", name: "Next.js", category: "Frontend", weight: 3, sort_order: 20 },
   { id: "s52", name: "Tailwind CSS", category: "Frontend", weight: 3, sort_order: 30 },
   { id: "s53", name: "Flutter", category: "Frontend", weight: 1, sort_order: 40 },
+  { id: "s54", name: "Playwright", category: "Frontend", weight: 2, sort_order: 50 },
+  { id: "s55", name: "Vitest", category: "Frontend", weight: 2, sort_order: 60 },
 ];
 
 /** Order the /work and /skills pages render categories in. Anything not listed
  *  falls to the end, alphabetically — so a new category added from /admin still
  *  appears without a code change. */
-export const TRACK_ORDER = ["Integrations", "AI", "Backend", "Data & Observability", "Craft"];
+export const TRACK_ORDER = ["Integrations", "AI", "Backend", "Frontend", "Data & Observability", "Craft"];
 
 /**
- * The three numbers the work actually adds up to, for the top of /work.
+ * The three numbers at the top of /work. Engineering measurements only: money,
+ * recovery rates and call volumes are the employer's to publish.
  *
  * Deliberately not a database table: these change once or twice a year, and
  * adding a twelfth collection (plus a migration) to hold three strings would
  * cost more than it saves. If they start changing per quarter, promote them.
  */
 export const SEED_IMPACT = [
-  { value: "₹50 Cr+", label: "principal outstanding supported" },
-  { value: "93%", label: "resolution in the AI-led pilot" },
-  { value: "630K+", label: "calls placed per day, AI and human" },
+  { value: "19", label: "Indian languages the AI callers speak amounts in" },
+  { value: "102 → 2 ms", label: "phone search, on a 1M-row benchmark" },
+  { value: "64", label: "review rules distilled from past feedback" },
 ];
 export const SKILL_CATEGORY_ORDER = [
   "Languages",

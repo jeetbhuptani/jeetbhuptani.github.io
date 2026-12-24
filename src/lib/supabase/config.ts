@@ -54,8 +54,8 @@ export const SUPABASE_SERVICE_KEY = pick(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
-/** The one email allowed to sign in to /admin. Anything else is rejected before
- *  a password is even checked, so the admin surface is not a general login. */
+/** The one email allowed to sign in to /admin. Anything else is rejected
+ *  after sign-in, and an empty value rejects everyone. */
 export const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "";
 
 export function isSupabaseConfigured(): boolean {

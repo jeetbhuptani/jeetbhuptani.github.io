@@ -51,7 +51,6 @@ export const DATA = {
   ],
   contact: {
     email: "jeet.work.id@gmail.com",
-    tel: "+919638827462",
     social: {
       GitHub: {
         name: "GitHub",
@@ -101,7 +100,7 @@ export const DATA = {
       start: "Jun 2026",
       end: "Present",
       description:
-        "Building AI-native products for the BFSI space — agentic collections orchestration and a compliance-first voice-AI platform on top of consent-based financial data.",
+        "Building AI-native products for the BFSI space — agentic collections orchestration and a compliance-first voice-AI platform. I work across the stack: multilingual voice, dialer integrations, distributed jobs, query performance, alerting and the React console on top.",
     },
     {
       company: "Ignosis",
@@ -204,7 +203,7 @@ export const DATA = {
       active: true,
       motif: "voice",
       description:
-        "A compliance-first voice-AI system for regulated financial workflows — automated outbound calls with real-time speech, guardrails, and auditable conversation flows. Capability overview — built at Ignosis; no confidential detail shown.",
+        "A compliance-first voice-AI system for regulated financial workflows — automated outbound calls with real-time speech, guardrails, auditable conversation flows, and amounts spoken naturally in 19 Indian languages. Capability overview — built at Ignosis; no confidential detail shown.",
       technologies: [
         "Voice AI",
         "LLMs",

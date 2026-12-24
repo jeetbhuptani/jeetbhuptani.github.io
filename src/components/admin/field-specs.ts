@@ -16,7 +16,6 @@ export const PROFILE_FIELDS: FieldSpec[] = [
   { key: "location_link", label: "Location link", type: "text" },
   { key: "birth_date", label: "Birth date", type: "text", placeholder: "2004-08-01", help: "Drives the live age in the hero." },
   { key: "email", label: "Email", type: "text" },
-  { key: "tel", label: "Phone", type: "text" },
   { key: "avatar_url", label: "Avatar URL", type: "text" },
   { key: "description", label: "Short description", type: "textarea", help: "Used for SEO and the hero line." },
   { key: "summary", label: "About (markdown)", type: "textarea" },
@@ -127,6 +126,6 @@ export const BLANKS: Record<string, Record<string, any>> = {
   },
   profile: {
     name: "", initials: "", url: "", location: "", location_link: null, birth_date: null,
-    description: "", summary: "", avatar_url: null, email: "", tel: null,
+    description: "", summary: "", avatar_url: null, email: "",
   },
 };

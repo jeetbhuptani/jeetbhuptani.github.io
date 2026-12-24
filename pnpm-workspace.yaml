@@ -1,0 +1,5 @@
+# Transitive packages whose parents still pin a version with a known advisory.
+# Drop a line once `pnpm why <package>` shows the parent has moved past it.
+overrides:
+  postcss-selector-parser@<6.1.6: ^6.1.6
+  yaml@<2.8.3: ^2.8.3

@@ -40,12 +40,12 @@ Package manager is **pnpm** (CI uses `pnpm install --frozen-lockfile`); `package
 - `pnpm dev` — run the dev server (http://localhost:3000)
 - `pnpm build` — Next build; `postbuild` runs `next-sitemap` to emit `sitemap.xml` / `robots.txt`
 - `pnpm start` — serve the built output locally
-- `pnpm lint` — Next.js ESLint
+- `pnpm lint` — ESLint (flat config, `eslint.config.mjs`)
 - `pnpm test` — Vitest (`src/**/*.test.ts`)
 
 ## Architecture
 
-A Next.js 14 **App Router** personal portfolio + blog deployed to **Vercel**, forked from the magicui / dillionverma portfolio template. It was originally a static export to GitHub Pages; that migration is done, so route handlers, ISR and `next/og` all work. Production domain is **jeetbhuptani.tech** (`.me` expired).
+A Next.js 16 **App Router** personal portfolio + blog deployed to **Vercel**, forked from the magicui / dillionverma portfolio template. It was originally a static export to GitHub Pages; that migration is done, so route handlers, ISR and `next/og` all work. Production domain is **jeetbhuptani.tech** (`.me` expired).
 
 ### Content: one adapter, database first
 **All** site content is database-backed and editable from `/admin`. Nothing user-visible is hardcoded in a page any more. Everything goes through **`src/lib/content/`**:
@@ -72,9 +72,16 @@ Supabase Auth with **mandatory TOTP**. `src/lib/supabase/auth.ts` returns an `Ad
 
 Schema lives in `supabase/migrations/`; run each in the Supabase SQL editor. Twelve tables. Seed with `pnpm seed` (0001) and `pnpm seed:full` (0002); both refuse to touch a non-empty table unless given `--force`. `pnpm seed --force --only=work_entries` narrows a forced re-seed to named tables, so refreshing the work threads does not also discard skills edited from `/admin`.
 
-**Editing `seed.ts` does not change the live site** once the table has rows — the adapter prefers the database. A seed rewrite needs a `--force --only=<table>` run to land.
+**Editing `seed.ts` does not change the live site** once the table has rows — the adapter prefers the database. `pnpm publish:profile` previews the difference and `--apply` lands it, updating rows in place; `pnpm seed --force --only=<table>` replaces the whole table, including `/admin` edits.
 
 The eight collections from 0002 share one schema-driven editor (`record-editor.tsx` + `field-specs.ts`) rather than eight bespoke forms. The four from 0001 stay bespoke because their UIs genuinely differ (media upload, star ratings, chip lists).
+
+### Security invariants
+- `ADMIN_EMAIL` fails **closed**: unset means nobody is the admin.
+- Response headers and the CSP live in `next.config.js`. A new external host has to be added there or the browser blocks it.
+- Stored links go through `isSafeHref`, inline JSON through `jsonForScript` (`src/lib/safe-url.ts`).
+- `src/proxy.ts` is the Next 16 name for `middleware.ts`.
+- Work content carries no client names, incidents, unreleased work or business figures; `content.test.ts` checks the common shapes.
 
 ### Media
 Cloudinary, via `src/lib/cloudinary.ts`. Store the `public_id` in Postgres, never a URL, so the transform is chosen at render time (`f_auto,q_auto` + an explicit width). Uploads are signed by `/api/admin/upload-signature` and go browser→Cloudinary directly, bypassing the Vercel body limit.
